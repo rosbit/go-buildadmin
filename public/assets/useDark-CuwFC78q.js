@@ -1,0 +1,1 @@
+import"./_plugin-vue_export-helper-XBQb2umF.js";import{Hn as e,Kn as t,t as n}from"./config-MKyX9WjB.js";var r=t(e({onChanged(e){let t=n();i(e),t.setLayout(`isDark`,e)}}));function i(e){let t=document.getElementsByTagName(`html`)[0];e?t.setAttribute(`class`,`dark`):t.setAttribute(`class`,``)}export{r as t};

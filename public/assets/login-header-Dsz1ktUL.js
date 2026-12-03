@@ -1,0 +1,1 @@
+var e=`/assets/login-header-C_4yz5CA.png`;export{e as t};

@@ -1,0 +1,1 @@
+import{Hi as e,mi as t}from"./config-MKyX9WjB.js";var n=/^\s+/,r=e.parseInt;function i(e,i,a){return a||i==null?i=0:i&&=+i,r(t(e).replace(n,``),i||0)}export{i as t};

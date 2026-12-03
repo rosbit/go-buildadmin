@@ -21,8 +21,19 @@ go run ./cmd/migrate -c config.yaml status
 go run . -c config.yaml
 ```
 
-前端产物按 BuildAdmin 约定构建后放入 `public/`（`admin_web.public_dir` 指向该目录），
-浏览器访问 `http://localhost:8000/` 即进入后台登录页。
+### 前端（复用 BuildAdmin 原版 Vue3 SPA，零改动）
+
+```bash
+# 构建产物放入 public/（admin_web.public_dir 指向它）
+cd buildadmin/web && pnpm install && pnpm build
+mkdir -p ../../public && cp -R dist/. ../../public/
+
+# 开发模式（前端 1818，API 指向 Go 服务，见 web/.env.development）
+cd buildadmin/web && pnpm dev
+```
+
+浏览器访问 `http://<host>:<port>/` 即后台入口（hash 路由自动跳 `/#/admin/login`；
+`/#/` 为会员中心前台）。生产模式 API 与页面同域，无需额外配置。
 
 ## 技术栈与结构
 
