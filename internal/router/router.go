@@ -67,8 +67,10 @@ func Register(app *xf.XFiberApp) {
 	app.POST("/admin/Index/login", admin.Login)
 	app.POST("/admin/Index/logout", admin.Logout)
 
-	// ── Dashboard（仅回 remark，内容前端渲染）──
+	// ── Dashboard（remark + 真实统计；statistic 登录即可、免权限节点）──
 	app.GET("/admin/Dashboard/index", admin.DashboardIndex)
+	app.GET("/admin/Dashboard/statistic", admin.DashboardStatistic)
+	app.POST("/admin/Dashboard/statistic", admin.DashboardStatistic)
 
 	// ── auth.Admin：管理员（含分组绑定、数据权限）──
 	app.GET("/admin/auth.Admin/index", admin.AdminIndex)

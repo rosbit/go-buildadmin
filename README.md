@@ -79,6 +79,12 @@ cd web && pnpm dev
 - CRUD 生成器降级：AI 辅助建表（SSE 代理）暂缓；云端历史同步（api.buildadmin.com）不做；
   生成模块走运行时注册而非产出 Go 源码（自定义业务需手写控制器并改显式路由）
 - `test_build` 示例表不移植
+- **Dashboard 工作台已升级为真实统计**（偏离原版，原版为纯演示 mock）：
+  新增 `GET /admin/Dashboard/statistic`（登录即可、免权限节点），
+  卡片计数/环比、近7天序列、附件类型雷达、会员分组饼图、后缀 Top5、最近加入会员
+  全部来自真实表聚合；「已装插件数」卡改为「CRUD 生成数」。
+  前端 `web/src/views/backend/dashboard.vue`、`src/api/backend/dashboard.ts`、
+  dashboard 语言包为**本项目定制**，升级原版前端时需保留这些改动
 
 ## 部署
 

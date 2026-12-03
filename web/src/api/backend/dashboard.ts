@@ -8,3 +8,10 @@ export function index() {
         method: 'get',
     })
 }
+
+export function statistic() {
+    return createAxios({
+        url: url + 'statistic',
+        method: 'get',
+    })
+}

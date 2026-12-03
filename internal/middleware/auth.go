@@ -27,6 +27,9 @@ var publicPaths = map[string]bool{
 var noPermissionPaths = map[string]bool{
 	"/admin/Index/index":  true,
 	"/admin/Index/logout": true,
+	// 工作台统计：数据非敏感、仅登录用户可见；dashboard 菜单原版只有
+	// dashboard/index 一个查看节点，统计端点不再单独挂权限节点。
+	"/admin/Dashboard/statistic": true,
 }
 
 // noPermissionPrefixes 前缀级放行（控制器内所有方法都无需权限，
