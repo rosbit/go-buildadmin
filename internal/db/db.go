@@ -117,11 +117,18 @@ func Columns(table string) map[string]string {
 }
 
 // InvalidateColumns 清除某表的列缓存。
-// 运行时 DDL（ba_cms_extfield 驱动的 ALTER TABLE ba_cms_content_ext）之后必须调用，
+// 运行时 DDL（如 CRUD 生成器建表/改表）之后必须调用，
 // 否则 Columns/HasColumn 会一直返回改表前的旧结构。
 func InvalidateColumns(table string) {
 	colMu.Lock()
 	delete(colCache, table)
+	colMu.Unlock()
+}
+
+// InvalidateAllColumns 清空全部列缓存（/admin/ajax/clearCache 用）。
+func InvalidateAllColumns() {
+	colMu.Lock()
+	colCache = map[string]map[string]string{}
 	colMu.Unlock()
 }
 

@@ -3,7 +3,6 @@ package admin
 import (
 	"strings"
 
-	"github.com/gofiber/fiber/v3"
 	"github.com/rosbit/x-fiber"
 
 	"go-buildadmin/internal/auth"
@@ -69,23 +68,16 @@ func siteConfig(c *xf.Context) map[string]interface{} {
 			"allowedSuffixes":  up.AllowedSuffixes,
 			"allowedMimeTypes": []interface{}{},
 		},
-		"cdnUrl":       fullURLBase(c),
+		"cdnUrl":       cdnBase(c),
 		"cdnUrlParams": config.C.Site.CDNUrlParams,
 	}
 }
 
-// fullURLBase 复刻 PHP full_url() 的无参形态：配置了 site.cdn_url 用 CDN 地址
-// （追加 cdn_url_params），否则回退请求的 scheme://host。
-func fullURLBase(c *xf.Context) string {
-	if cdn := strings.TrimRight(config.C.Site.CDNUrl, "/"); cdn != "" {
-		if config.C.Site.CDNUrlParams != "" {
-			return cdn + "?" + config.C.Site.CDNUrlParams
-		}
-		return cdn
+// cdnBase 复刻 PHP full_url(”) 的无参形态：buildadmin.cdn_url → upload 驱动 cdn → //host。
+// （与 ajax.go 的 fullURLBase 同源，这里只是叠加站点 cdn_url 配置优先级。）
+func cdnBase(c *xf.Context) string {
+	if cdn := strings.TrimSpace(config.C.Site.CDNUrl); cdn != "" {
+		return strings.TrimRight(cdn, "/")
 	}
-	scheme := "http"
-	if c.Secure() || c.Get("X-Forwarded-Proto") == "https" {
-		scheme = "https"
-	}
-	return scheme + "://" + c.Get(fiber.HeaderHost)
+	return fullURLBase(c)
 }

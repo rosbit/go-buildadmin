@@ -187,6 +187,9 @@ func applyDefaults(c *Config) {
 		c.Upload.AllowedSuffixes = "jpg,png,bmp,jpeg,gif,webp,zip,rar,wav,mp4,mp3"
 	}
 	if c.Upload.SaveName == "" {
+		// 相对 upload.dir 的落盘子路径；对外 URL = url_prefix + "/" + 本模板渲染结果。
+		// 不再像 PHP 那样含 /storage 段——因为 upload.dir 已是 public/storage、
+		// url_prefix 已是 /storage，重复会拼出 /storage/storage。
 		c.Upload.SaveName = "{topic}/{year}{mon}{day}/{fileName}{fileSha1}{.suffix}"
 	}
 	// 会员默认值与 PHP config/buildadmin.php 对齐：
