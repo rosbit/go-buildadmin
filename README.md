@@ -133,3 +133,17 @@ go run ./tools/smoke -base <php> -compare baseline.json
 
 - 种子 SQL 由 `tools/gen_seed.js` 从 PHP 源码迁移文件确定性生成（勿手改 `000002_seed.up.sql`）
 - `tools/probe` 生成逻辑验证码（仅测试用，绕过 SMTP）
+
+## 已知坑（改 CRUD 生成器前必读）
+
+- **语言包命名空间是两层拼合，不是键前缀**：生成的包内键必须是**裸字段名**
+  （`'title': '标题'`、`'status 0': '隐藏'`），命名空间由前端加载器按**文件路径**
+  自动嵌套（`backend/zh-cn/demo/demonote.ts` → `messages.demo.demonote.*`，
+  见 `web/src/lang/merge.ts handleMsglist`）；页面引用必须用**点分**路径
+  （`t('demo.demonote.title')`，对应 PHP `Crud.php` 的 `webTranslate = implode('.', lang) + '.'`）。
+  把 `demo/demonote.` 写进键里 = 页面显示原始键（API 冒烟发现不了，必须浏览器实跑）。
+- 未注册的 `/admin/**` 端点会落到 genreg 兜底派发，统一返回文案
+  `record not found (404)`——原版组件「挂载即请求」的端点（如 `aiConfig`）必须存在，
+  哪怕返回空配置。
+- `dbx` 的 `List(&map)` 对「表达式列 + 别名 / JOIN 聚合」扫描不可靠（静默丢值），
+  聚合查询一律走 `queryRows` 原生 SQL。
