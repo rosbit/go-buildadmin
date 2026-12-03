@@ -8,6 +8,7 @@ import (
 	apiController "go-buildadmin/internal/controller/api"
 	"go-buildadmin/internal/controller/health"
 	"go-buildadmin/internal/middleware"
+	"go-buildadmin/internal/security"
 )
 
 // Register 把路由挂到 x-fiber 应用上。
@@ -49,6 +50,10 @@ func Register(app *xf.XFiberApp) {
 
 	// 鉴权 + 权限中间件：对所有 /admin/* 生效（白名单路径内部放行）。
 	app.Use(middleware.AuthMiddleware)
+
+	// 数据安全事件（PHP backendInit 的 app\common\event\Security）：
+	// edit/del 动作在业务执行前留快照/敏感日志，admin_id 依赖鉴权已注入。
+	app.Use(security.Middleware())
 
 	// 后台写操作记账（PHP app/admin/middleware.php 的 AdminLog）：
 	// 必须排在鉴权之后——记账在响应写出后执行，此时才拿得到当前管理员。
@@ -165,6 +170,39 @@ func Register(app *xf.XFiberApp) {
 	app.POST("/admin/user.ScoreLog/add", admin.UserScoreLogAdd)
 	app.DELETE("/admin/user.ScoreLog/del", admin.UserScoreLogDel)
 	app.POST("/admin/user.ScoreLog/del", admin.UserScoreLogDel)
+
+	// ── security：数据回收 / 敏感数据（规则 CRUD + 日志 + 还原/回滚）──
+	app.GET("/admin/security.DataRecycle/index", admin.DataRecycleIndex)
+	app.POST("/admin/security.DataRecycle/index", admin.DataRecycleIndex)
+	app.GET("/admin/security.DataRecycle/add", admin.DataRecycleAddGET)
+	app.POST("/admin/security.DataRecycle/add", admin.DataRecycleAdd)
+	app.GET("/admin/security.DataRecycle/edit", admin.DataRecycleEdit)
+	app.POST("/admin/security.DataRecycle/edit", admin.DataRecycleEdit)
+	app.DELETE("/admin/security.DataRecycle/del", admin.DataRecycleDel)
+	app.POST("/admin/security.DataRecycle/del", admin.DataRecycleDel)
+
+	app.GET("/admin/security.DataRecycleLog/index", admin.DataRecycleLogIndex)
+	app.POST("/admin/security.DataRecycleLog/index", admin.DataRecycleLogIndex)
+	app.GET("/admin/security.DataRecycleLog/info", admin.DataRecycleLogInfo)
+	app.POST("/admin/security.DataRecycleLog/restore", admin.DataRecycleLogRestore)
+	app.DELETE("/admin/security.DataRecycleLog/del", admin.DataRecycleLogDel)
+	app.POST("/admin/security.DataRecycleLog/del", admin.DataRecycleLogDel)
+
+	app.GET("/admin/security.SensitiveData/index", admin.SensitiveDataIndex)
+	app.POST("/admin/security.SensitiveData/index", admin.SensitiveDataIndex)
+	app.GET("/admin/security.SensitiveData/add", admin.SensitiveDataAddGET)
+	app.POST("/admin/security.SensitiveData/add", admin.SensitiveDataAdd)
+	app.GET("/admin/security.SensitiveData/edit", admin.SensitiveDataEdit)
+	app.POST("/admin/security.SensitiveData/edit", admin.SensitiveDataEdit)
+	app.DELETE("/admin/security.SensitiveData/del", admin.SensitiveDataDel)
+	app.POST("/admin/security.SensitiveData/del", admin.SensitiveDataDel)
+
+	app.GET("/admin/security.SensitiveDataLog/index", admin.SensitiveDataLogIndex)
+	app.POST("/admin/security.SensitiveDataLog/index", admin.SensitiveDataLogIndex)
+	app.GET("/admin/security.SensitiveDataLog/info", admin.SensitiveDataLogInfo)
+	app.POST("/admin/security.SensitiveDataLog/rollback", admin.SensitiveDataLogRollback)
+	app.DELETE("/admin/security.SensitiveDataLog/del", admin.SensitiveDataLogDel)
+	app.POST("/admin/security.SensitiveDataLog/del", admin.SensitiveDataLogDel)
 
 	// ── Ajax：公共异步（noNeedPermission='*'，见 middleware 前缀放行）──
 	app.POST("/admin/ajax/upload", admin.AjaxUpload)

@@ -3,10 +3,9 @@
 用 Go 重写的 [BuildAdmin](https://github.com/buildadminphp/buildadmin)（原 PHP/ThinkPHP8 后台框架），
 代码组织与工程惯例对齐 go-yeast-admin，前端直接复用 BuildAdmin 原版 Vue3 SPA（零改动）。
 
-> 当前进度：**P2 会员体系**——核心后台（登录/菜单/RBAC/记账、通用 CRUD 库、auth 四件套、
-> routine 站点配置/附件/个人资料、ajax 上传/地区）+ user 后台五件套 + api 会员端
-> （注册/登录/资料/换绑/找回密码/余额积分流水）+ 邮件验证码（Ems）。
-> 规划与契约见 [PLAN.md](./PLAN.md)；P3 数据安全 / P4 CRUD 生成器待做。
+> 当前进度：**P3 数据安全**——核心后台 + user 会员体系 + 数据回收站/敏感数据
+> （删除快照→还原、字段留痕→回滚，拦截中间件对齐 PHP backendInit 事件）。
+> 规划与契约见 [PLAN.md](./PLAN.md)；P4 CRUD 生成器 / P5 收尾待做。
 
 ## 快速开始
 

@@ -30,3 +30,9 @@ func TokenTable() string {
 	}
 	return T("token")
 }
+
+// Quote 用 MySQL 反引号包裹标识符（调用方须先过 isIdent 白名单）。
+// PG 方言接入时在方言层切换为双引号（PLAN.md §4，P 后续）。
+func Quote(ident string) string {
+	return "`" + ident + "`"
+}
