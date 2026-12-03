@@ -1,0 +1,1 @@
+var e={Id:`ID`,"demo/demonote.content":`内容`,"demo/demonote.create_time":`创建时间`,"demo/demonote.id":`id`,"demo/demonote.status":`状态`,"demo/demonote.status 0":`隐藏`,"demo/demonote.status 1":`显示`,"demo/demonote.title":`标题`,"demo/demonote.weigh":`排序`};export{e as default};

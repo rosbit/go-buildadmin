@@ -27,6 +27,7 @@ func renderFrontend(d Design, pd *PathData) (map[string]string, error) {
 }
 
 type genFiles struct {
+	quickSearchZh  []string
 	d              Design
 	pd             *PathData
 	columns        []string // index.vue tableColumn 条目
@@ -46,9 +47,14 @@ func (g *genFiles) build() {
 	for _, f := range g.d.Fields {
 		g.fieldDict(f)
 	}
+	g.quickSearchZh = nil
 
 	colSet := stringSet(g.d.Table.ColumnFields)
 	formSet := stringSet(g.d.Table.FormFields)
+	quickSet := map[string]bool{}
+	for _, q := range g.d.Table.QuickSearchFields {
+		quickSet[q] = true
+	}
 
 	for _, f := range g.d.Fields {
 		inCol := len(colSet) == 0 || colSet[f.Name]
@@ -58,6 +64,17 @@ func (g *genFiles) build() {
 		if f.Name == g.pkName() {
 			label = "'ID'"
 			inForm = false // 主键不进表单
+		}
+		if _, inQuick := quickSet[f.Name]; inQuick {
+			d, _ := ParseCommentDict(f.Name, f.Comment)
+			title := d.Title
+			if title == "" {
+				title = f.Comment
+			}
+			if title == "" {
+				title = f.Name
+			}
+			g.quickSearchZh = append(g.quickSearchZh, title)
 		}
 		if inCol && tf.column != nil {
 			g.columns = append(g.columns, tf.column(f, label, g))
@@ -86,6 +103,15 @@ func (g *genFiles) build() {
 	if g.hasWeigh {
 		buttons = "['weigh-sort', 'edit', 'delete']"
 	}
+	// 原版语言包键：'quick Search Fields'（zh 顿号拼接、en 逗号拼接）
+	qsfEn := strings.Join(g.d.Table.QuickSearchFields, ",")
+	qsfZh := strings.Join(g.quickSearchZh, "、")
+	if qsfZh == "" {
+		qsfZh = qsfEn
+	}
+	g.dictEn["quick Search Fields"] = qsfEn
+	g.dictCn["quick Search Fields"] = qsfZh
+
 	g.columns = append(g.columns, fmt.Sprintf(
 		"            {\n                label: t('Operate'),\n                align: 'center',\n                width: '160',\n                render: 'buttons',\n                buttons: defaultOptButtons(%s),\n                operator: false,\n            },", buttons))
 }
@@ -104,8 +130,11 @@ func (g *genFiles) pkName() string {
 	return "id"
 }
 
+// pfx 是 t() 的页面命名空间：原版 webTranslate = implode('.', lang) . '.'，
+// 即「demo.demonote.」——语言包文件路径经 handleMsglist 嵌套出该命名空间，
+// 所以包内键是裸字段名，页面引用是点分路径（不是斜杠！）。
 func (g *genFiles) pfx() string {
-	return g.pd.MenuName + "."
+	return strings.ReplaceAll(g.pd.Views, "/", ".") + "."
 }
 
 // addDict 语言包条目（en 键名原文、zh 标题）。
@@ -117,7 +146,8 @@ func (g *genFiles) addDict(key, zh string) {
 }
 
 func (g *genFiles) fieldDict(f FieldItem) {
-	name := g.pfx() + f.Name
+	// 语言包内键为裸字段名（命名空间由文件路径提供，见 pfx 注释）
+	name := f.Name
 	d, hasDict := ParseCommentDict(f.Name, f.Comment)
 	if !hasDict {
 		title := f.Comment
@@ -150,14 +180,7 @@ func stringSet(list []string) map[string]bool {
 // ── 模板输出 ──
 
 func (g *genFiles) indexVue(url, apiDir string) string {
-	quickPlaceholders := make([]string, 0)
-	for _, f := range g.d.Table.QuickSearchFields {
-		quickPlaceholders = append(quickPlaceholders, "t('"+g.pfx()+f+"')")
-	}
-	qs := strings.Join(quickPlaceholders, " + '、' + ")
-	if qs == "" {
-		qs = "t('Quick search placeholder')"
-	}
+	qs := fmt.Sprintf("t('%squick Search Fields')", g.pfx())
 	sortable := "false"
 	if g.hasWeigh {
 		sortable = "true"
