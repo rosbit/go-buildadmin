@@ -160,3 +160,12 @@ go run ./tools/smoke -base <php> -compare baseline.json
   哪怕返回空配置。
 - `dbx` 的 `List(&map)` 对「表达式列 + 别名 / JOIN 聚合」扫描不可靠（静默丢值），
   聚合查询一律走 `queryRows` 原生 SQL。
+
+- **unsigned 列经 map 扫描是 `uint64`**：所有 map→int 转换必须带 `uint64` 分支
+  （`toI64`/`int64From`/`num` 已统一补上）。曾因 `toI64` 漏 uint64 把
+  `insertRule` 回读的自增 id 当 0，导致 CRUD 生成的菜单 **pid 全 0 平铺**——
+  表现为「页面能打开、列表正常，但添加/编辑/删除按钮全部消失」
+  （前端权限按钮靠 menus 树里 menu 节点 children 中的 button 收集）。
+- 取自增 id 一律用 `Exec(INSERT...) → res.LastInsertId()`：
+  `ORDER BY id DESC LIMIT 1` 回读并发下会拿错行；`SELECT LAST_INSERT_ID()`
+  单独回查是会话级函数，连接池下落到别的连接返回 0。

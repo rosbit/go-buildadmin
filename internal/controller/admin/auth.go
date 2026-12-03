@@ -1024,6 +1024,8 @@ func toI64(v interface{}) int64 {
 		return x
 	case int:
 		return int64(x)
+	case uint64:
+		return int64(x)
 	case float64:
 		return int64(x)
 	case json.Number:

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 
@@ -409,14 +410,31 @@ func insertRule(pid int64, ruleType, title, name, path string, extra map[string]
 	for k, v := range extra {
 		row[k] = v
 	}
-	if err := dbx.XStmt(db.T("admin_rule")).Insert(row); err != nil {
+	// 直接 Exec INSERT 拿 LastInsertId：
+	// ①「ORDER BY id DESC LIMIT 1 回读」在并发下可能拿到别人的行；
+	// ② unsigned id 列经 map 扫描是 uint64，旧 toI64 不认——正是本函数此前
+	//    把按钮/菜单 pid 全写成 0（前端权限按钮消失）的根因；
+	// ③ LAST_INSERT_ID() 是会话级函数，连接池下单独回查会落到别的连接。
+	cols := make([]string, 0, len(row))
+	vals := make([]interface{}, 0, len(row))
+	for k := range row {
+		cols = append(cols, k)
+	}
+	sort.Strings(cols)
+	ph := make([]string, 0, len(cols))
+	for _, c := range cols {
+		ph = append(ph, "?")
+		vals = append(vals, row[c])
+	}
+	res, err := dbx.DB.Exec(append([]interface{}{"INSERT INTO " + db.Quote(db.T("admin_rule")) + " (`" + strings.Join(cols, "`,`") + "`) VALUES (" + strings.Join(ph, ",") + ")"}, vals...)...)
+	if err != nil {
 		return 0, err
 	}
-	var rows []map[string]interface{}
-	if err := dbx.XStmt(db.T("admin_rule")).Desc("id").Limit(1).List(&rows); err != nil || len(rows) == 0 {
-		return 0, fmt.Errorf("admin_rule insert id lookup failed")
+	id, err := res.LastInsertId()
+	if err != nil || id == 0 {
+		return 0, fmt.Errorf("admin_rule insert id lookup failed: %v", err)
 	}
-	return toI64(rows[0]["id"]), nil
+	return id, nil
 }
 
 // Delete 反向删除：菜单节点 + 前端文件 + crud_log 状态；数据表保留（同 PHP）。
@@ -503,6 +521,8 @@ func toI64(v interface{}) int64 {
 		return x
 	case int:
 		return int64(x)
+	case uint64:
+		return int64(x)
 	case float64:
 		return int64(x)
 	case string:
@@ -511,6 +531,19 @@ func toI64(v interface{}) int64 {
 		return n
 	}
 	return 0
+}
+
+// queryRowsSimple 原生查询（map 扫描 + []byte 归一）。
+func queryRowsSimple(sql string, dest *[]map[string]interface{}) error {
+	rows, err := dbx.DB.QueryInterface(sql)
+	if err != nil {
+		return err
+	}
+	for _, r := range rows {
+		normalizeOne(r)
+	}
+	*dest = rows
+	return nil
 }
 
 func execRaw(sql string) error {

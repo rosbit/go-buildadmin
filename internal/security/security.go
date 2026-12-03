@@ -373,6 +373,8 @@ func toI64(v interface{}) int64 {
 	case json.Number:
 		n, _ := x.Int64()
 		return n
+	case uint64:
+		return int64(x)
 	case float64:
 		return int64(x)
 	case string:
