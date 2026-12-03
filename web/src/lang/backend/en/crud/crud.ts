@@ -59,7 +59,7 @@ export default {
     'Please enter the table creation SQL': 'Please enter the table creation SQL',
     'experience 1 1': 'Prepare the ',
     'experience 1 2': 'development environment',
-    'experience 1 3': '(The site port is 1818)',
+    'experience 1 3': '(The site port is {port})',
     'experience 2 1': 'On this page, click to',
     'experience 2 2': 'Select data table',
     'experience 2 3': '(You can select the test_build data table)',

@@ -37,7 +37,7 @@
                             <a target="_blank" href="https://doc.buildadmin.com/guide/other/developerMustSee.html" rel="noopener noreferrer">
                                 {{ t('crud.crud.experience 1 2') }}
                             </a>
-                            {{ t('crud.crud.experience 1 3') }}
+                            {{ t('crud.crud.experience 1 3', { port: sitePort }) }}
                         </li>
                         <li>
                             {{ t('crud.crud.experience 2 1') }}
@@ -173,6 +173,12 @@ import { getDatabaseConnectionListUrl, getTableListUrl } from '/@/api/common'
 const { t } = useI18n()
 const formRef = useTemplateRef('formRef')
 const sqlInputRef = useTemplateRef('sqlInputRef')
+
+// 站点端口：开发态取 vite 的 VITE_PORT（.env），生产态取实际访问端口。
+// 原版此处为语言包写死的 1818（本项目定制，README 已列）。
+const sitePort = import.meta.env.DEV
+    ? import.meta.env.VITE_PORT || '1818'
+    : window.location.port || (window.location.protocol === 'https:' ? '443' : '80')
 
 const state = reactive({
     tableDialog: {

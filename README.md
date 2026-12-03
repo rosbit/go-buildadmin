@@ -87,6 +87,9 @@ cd web && pnpm dev
   全部来自真实表聚合；「已装插件数」卡改为「CRUD 生成数」。
   前端 `web/src/views/backend/dashboard.vue`、`src/api/backend/dashboard.ts`、
   dashboard 语言包为**本项目定制**，升级原版前端时需保留这些改动
+- **CRUD 起始页站点端口动态化**（原版语言包写死 1818）：开发态取 `VITE_PORT`，
+  生产态取实际访问端口；定制文件 `web/src/views/backend/crud/start.vue` +
+  zh-cn/en `crud/crud.ts` 语言包，同样需在升级前端时保留
 
 ## 部署
 

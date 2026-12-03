@@ -59,7 +59,7 @@ export default {
     'Please enter the table creation SQL': '请输入建表 SQL',
     'experience 1 1': '准备好',
     'experience 1 2': '开发环境',
-    'experience 1 3': '（站点端口为：1818）',
+    'experience 1 3': '（站点端口为：{port}）',
     'experience 2 1': '在本页点击',
     'experience 2 2': '选择数据表',
     'experience 2 3': '（可选择 test_build 数据表）',
