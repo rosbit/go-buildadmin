@@ -219,6 +219,17 @@ func fieldToColumn(f FieldItem) Column {
 		ColumnComment: f.Comment,
 		IsNullable:    f.Null,
 	}
+	// 防御：NOT NULL 数字列未显式给默认值时补 0——原版向导把 weigh/number 拖入
+	// 字段库即自带 default:0（crud/index.ts fieldItem 预设），API/历史数据缺省时
+	// 会建出「NOT NULL 无默认」列，表单不含该字段时插入报 MySQL 严格模式 1364。
+	if !col.IsNullable && col.Extra != "auto_increment" && col.ColumnDefault == nil &&
+		f.DefaultType != "NULL" {
+		switch col.DataType {
+		case "int", "bigint", "smallint", "tinyint", "mediumint", "decimal", "numeric", "float", "double":
+			zero := "0"
+			col.ColumnDefault = &zero
+		}
+	}
 	if f.AutoIncrement {
 		col.Extra = "auto_increment"
 		col.IsNullable = false
