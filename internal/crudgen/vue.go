@@ -38,6 +38,7 @@ type genFiles struct {
 	notEdit        []string // dblClickNotEditColumn
 	bigDialog      bool
 	hasWeigh       bool
+	needCity       bool
 }
 
 // build 依据字段设计拼出列与表单项的 TS 片段。
@@ -97,6 +98,9 @@ func (g *genFiles) build() {
 		if f.DesignType == "weigh" {
 			g.hasWeigh = true
 		}
+		if f.DesignType == "city" {
+			g.needCity = true
+		}
 	}
 	// 操作列
 	buttons := "['edit', 'delete']"
@@ -112,8 +116,8 @@ func (g *genFiles) build() {
 	g.dictEn["quick Search Fields"] = qsfEn
 	g.dictCn["quick Search Fields"] = qsfZh
 
-	g.columns = append(g.columns, fmt.Sprintf(
-		"            {\n                label: t('Operate'),\n                align: 'center',\n                width: '160',\n                render: 'buttons',\n                buttons: defaultOptButtons(%s),\n                operator: false,\n            },", buttons))
+	_ = buttons // 按钮配置已收敛到 optButtons 变量（index.vue script 头部定义）
+	g.columns = append(g.columns, "            {\n                label: t('Operate'),\n                align: 'center',\n                width: '130',\n                render: 'buttons',\n                fixed: 'right',\n                buttons: optButtons,\n                operator: false,\n            },")
 }
 
 func (g *genFiles) pkName() string {
@@ -181,32 +185,40 @@ func stringSet(list []string) map[string]bool {
 
 func (g *genFiles) indexVue(url, apiDir string) string {
 	qs := fmt.Sprintf("t('%squick Search Fields')", g.pfx())
-	sortable := "false"
-	if g.hasWeigh {
-		sortable = "true"
-	}
 	notEdit := strings.Join(g.notEdit, ", ")
 	if notEdit == "" {
 		notEdit = "undefined"
 	}
-	order := g.d.Table.DefaultSortField
-	if order != "" {
-		order = fmt.Sprintf("%s,%s", order, strings.ToLower(g.d.Table.DefaultSortType))
+	defaultOrder := ""
+	if g.d.Table.DefaultSortField != "" {
+		order := "ascending"
+		if strings.EqualFold(g.d.Table.DefaultSortType, "desc") {
+			order = "descending"
+		}
+		defaultOrder = fmt.Sprintf(",\n            defaultOrder: { prop: '%s', order: '%s' }", g.d.Table.DefaultSortField, order)
 	}
+	defaultItems := "null"
+	if defs := nonEmpty(g.formDefaults); len(defs) > 0 {
+		defaultItems = "{\n                    " + strings.Join(defs, ",\n                    ") + ",\n                }"
+	}
+	optBtns := "['edit', 'delete']"
+	if g.hasWeigh {
+		optBtns = "['weigh-sort', 'edit', 'delete']"
+	}
+	pk := g.pkName()
 
-	var b strings.Builder
-	b.WriteString(`<template>
+	return fmt.Sprintf(`<template>
     <div class="default-main ba-table-box">
         <el-alert class="ba-table-alert" v-if="baTable.table.remark" :title="baTable.table.remark" type="info" show-icon />
 
         <!-- 表格顶部菜单 -->
         <TableHeader
             :buttons="['refresh', 'add', 'edit', 'delete', 'comSearch', 'quickSearch', 'columnDisplay']"
-            :quick-search-placeholder="` + qs + `"
-        />
+            :quick-search-placeholder="t('Quick search placeholder', { fields: %s })"
+        ></TableHeader>
 
         <!-- 表格 -->
-        <Table ref="tableRef" />
+        <Table ref="tableRef"></Table>
 
         <!-- 表单 -->
         <PopupForm />
@@ -215,37 +227,36 @@ func (g *genFiles) indexVue(url, apiDir string) string {
 
 <script setup lang="ts">
 import { onMounted, provide, useTemplateRef } from 'vue'
-import baTableClass from '/@/utils/baTable'
-import { baTableApi } from '/@/api/common'
-import PopupForm from './popupForm.vue'
-import Table from '/@/components/table/index.vue'
-import TableHeader from '/@/components/table/header/index.vue'
-import { defaultOptButtons } from '/@/components/table'
 import { useI18n } from 'vue-i18n'
+import PopupForm from './popupForm.vue'
+import { baTableApi } from '/@/api/common'
+import { defaultOptButtons } from '/@/components/table'
+import TableHeader from '/@/components/table/header/index.vue'
+import Table from '/@/components/table/index.vue'
+import baTableClass from '/@/utils/baTable'
 
 defineOptions({
-    name: '` + g.pd.MenuName + `',
+    name: '%s',
 })
 
 const { t } = useI18n()
 const tableRef = useTemplateRef('tableRef')
+const optButtons: OptButton[] = defaultOptButtons(%s)
 
+/**
+ * baTable 内包含了表格的所有数据且数据具备响应性，然后通过 provide 注入给了后代组件
+ */
 const baTable = new baTableClass(
-    new baTableApi('` + url + `'),
+    new baTableApi('%s'),
     {
+        pk: '%s',
         column: [
-            { type: 'selection', align: 'center', operator: false },
-` + strings.Join(g.columns, "\n") + `
+%s
         ],
-        dblClickNotEditColumn: [` + notEdit + `],
+        dblClickNotEditColumn: [%s]%s
     },
-    {},
     {
-        default: {
-            toolbar: {
-                refresh: true,
-            },
-        },
+        defaultItems: %s,
     }
 )
 
@@ -254,66 +265,92 @@ provide('baTable', baTable)
 onMounted(() => {
     baTable.table.ref = tableRef.value
     baTable.mount()
-    baTable.getData()
+    baTable.getData()?.then(() => {
+        baTable.initSort()
+        baTable.dragSort()
+    })
 })
 </script>
 
 <style scoped lang="scss"></style>
-`)
-	_ = sortable
-	_ = order
-	_ = apiDir
-	return b.String()
+`, qs, g.pd.MenuName, optBtns, url, pk, strings.Join(g.columns, "\n"), notEdit, defaultOrder, defaultItems)
 }
 
 func (g *genFiles) popupFormVue(apiDir string) string {
 	rules := strings.Join(nonEmpty(g.formRules), "\n            ")
-	var b strings.Builder
-	b.WriteString(`<template>
+	bigDialog := ""
+	if g.bigDialog {
+		bigDialog = `\n        width="70%"`
+	}
+	importExpand := ""
+	if g.needCity {
+		importExpand = "\nimport city from '/@/components/baInput/components/city.vue'"
+	}
+	return `<template>
+    <!-- 对话框表单 -->
     <el-dialog
-        class="ba-popup-form` + (func() string {
-		if g.bigDialog {
-			return " ba-fullscreen-popup"
-		}
-		return ""
-	})() + `"
-        v-model="baTable.form.items!.visible"
-        :title="baTable.form.items!.title"
-        :width="` + fmt.Sprintf("%d", 600) + `"
-        @closed="baTable.cancel()"
+        class="ba-operate-dialog"
+        :close-on-click-modal="false"
+        :model-value="['Add', 'Edit'].includes(baTable.form.operate!)"
+        @close="baTable.toggleForm"` + bigDialog + `
     >
-        <el-form ref="formRef" :model="baTable.form.items" :rules="rules" label-width="120px">
+        <template #header>
+            <div class="title" v-drag="['.ba-operate-dialog', '.el-dialog__header']" v-zoom="'.ba-operate-dialog'">
+                {{ baTable.form.operate ? t(baTable.form.operate) : '' }}
+            </div>
+        </template>
+        <el-scrollbar v-loading="baTable.form.loading" class="ba-table-form-scrollbar">
+            <div
+                class="ba-operate-form"
+                :class="'ba-' + baTable.form.operate + '-form'"
+                :style="config.layout.shrink ? '' : 'width: calc(100% - ' + baTable.form.labelWidth! / 2 + 'px)'"
+            >
+                <el-form
+                    v-if="!baTable.form.loading"
+                    ref="formRef"
+                    @submit.prevent=""
+                    @keyup.enter="baTable.onSubmit(formRef)"
+                    :model="baTable.form.items"
+                    :label-position="config.layout.shrink ? 'top' : 'right'"
+                    :label-width="baTable.form.labelWidth + 'px'"
+                    :rules="rules"
+                >
 ` + strings.Join(g.formItems, "\n") + `
-        </el-form>
+                </el-form>
+            </div>
+        </el-scrollbar>
         <template #footer>
-            <el-button @click="baTable.toggleForm()">{{ t('Cancel') }}</el-button>
-            <el-button v-blur :loading="baTable.form.submitLoading" @click="baTable.onSubmit(formRef)" type="primary">
-                {{ t('Save') }}
-            </el-button>
+            <div :style="'width: calc(100% - ' + baTable.form.labelWidth! / 1.8 + 'px)'">
+                <el-button @click="baTable.toggleForm()">{{ t('Cancel') }}</el-button>
+                <el-button v-blur :loading="baTable.form.submitLoading" @click="baTable.onSubmit(formRef)" type="primary">
+                    {{ baTable.form.operateIds && baTable.form.operateIds.length > 1 ? t('Save and edit next item') : t('Save') }}
+                </el-button>
+            </div>
         </template>
     </el-dialog>
 </template>
 
 <script setup lang="ts">
-import { inject, reactive, ref } from 'vue'
-import type baTableClass from '/@/utils/baTable'
-import type { FormInstance } from 'element-plus'
+import type { FormItemRule } from 'element-plus'
+import { inject, reactive, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FormItem from '/@/components/formItem/index.vue'
+import { useConfig } from '/@/stores/config'
+import type baTableClass from '/@/utils/baTable'` + importExpand + `
 
-const formRef = ref<FormInstance>()
+const config = useConfig()
+const formRef = useTemplateRef('formRef')
 const baTable = inject('baTable') as baTableClass
+
 const { t } = useI18n()
 
-const rules = reactive({
-` + rules + `
+const rules: Partial<Record<string, FormItemRule[]>> = reactive({
+            ` + rules + `
 })
 </script>
 
 <style scoped lang="scss"></style>
-`)
-	_ = apiDir
-	return b.String()
+`
 }
 
 func (g *genFiles) langTS(dict map[string]string) string {

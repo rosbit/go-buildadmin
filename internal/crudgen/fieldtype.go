@@ -67,7 +67,7 @@ func init() {
 	specs["spk"] = specs["pk"]
 	specs["string"] = typeSpec{
 		column:   inCol,
-		formItem: plainItem("input"),
+		formItem: plainItem("string"),
 		rule:     reqRule,
 		def:      strDef,
 	}

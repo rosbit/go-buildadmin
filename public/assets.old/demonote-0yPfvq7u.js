@@ -1,1 +1,0 @@
-var e={Id:`Id`,"demo/demonote.content":`content`,"demo/demonote.create_time":`create_time`,"demo/demonote.id":`id`,"demo/demonote.status":`status`,"demo/demonote.status 0":`status 0`,"demo/demonote.status 1":`status 1`,"demo/demonote.title":`title`,"demo/demonote.weigh":`weigh`};export{e as default};

@@ -61,7 +61,7 @@ admin_web:
   public_dir: public     # BuildAdmin 前端构建产物目录（index.html/assets/favicon.ico）；留空不托管
 
 captcha:                 # 点选验证码（PHP click_captcha 组）
-  enable: true           # compose 示例关闭以便 CLI/冒烟登录；生产建议置 true
+  enable: true           # 生产建议保持 true；跑 tools/smoke 前需临时置 false 并 restart
   length: 2              # 答案点数（需依次点击的字/图标数）
   confuse_length: 2      # 混淆点数
   mode: [text, icon]     # text=文字, icon=图标（可同开）
