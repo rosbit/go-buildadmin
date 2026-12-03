@@ -1,7 +1,8 @@
 # go-buildadmin
 
 用 Go 重写的 [BuildAdmin](https://github.com/buildadminphp/buildadmin)（原 PHP/ThinkPHP8 后台框架），
-代码组织与工程惯例对齐 go-yeast-admin，前端直接复用 BuildAdmin 原版 Vue3 SPA（零改动）。
+代码组织与工程惯例对齐 go-yeast-admin。**项目自包含**：前端源码在本仓库 `web/`
+（BuildAdmin 原版 Vue3 SPA，零改动复制），静态资源在 `public/static/`，运行不依赖 PHP 仓库。
 
 > 状态：**P0–P5 全部完成**——核心后台、user 会员体系、数据安全、可视化 CRUD 生成器、
 > 发布链与冒烟工具均已落地（MySQL）。PostgreSQL 方言层为后置项（见 PLAN.md §4/§2）。
@@ -25,12 +26,17 @@ go run . -c config.yaml
 
 ```bash
 # 构建产物放入 public/（admin_web.public_dir 指向它）
-cd buildadmin/web && pnpm install && pnpm build
-mkdir -p ../../public && cp -R dist/. ../../public/
+cd web && pnpm install && pnpm build
+cp -R dist/. ../public/
 
 # 开发模式（前端 1818，API 指向 Go 服务，见 web/.env.development）
-cd buildadmin/web && pnpm dev
+cd web && pnpm dev
 ```
+
+站点信息配置入口：**后台 → 常规管理 → 站点配置 → 基础配置 → 站点名称**
+（存 `ba_config.site_name`，经 `sysconfig` 缓存下发到 `Index/index` 的 `siteConfig.siteName`）；
+默认头像是静态文件 `public/static/images/avatar.png`（对齐 PHP `buildadmin.default_avatar`，
+管理员未设置头像时后端输出该路径）。
 
 浏览器访问 `http://<host>:<port>/` 即后台入口（hash 路由自动跳 `/#/admin/login`；
 `/#/` 为会员中心前台）。生产模式 API 与页面同域，无需额外配置。
