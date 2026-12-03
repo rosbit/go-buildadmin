@@ -76,7 +76,9 @@ cd web && pnpm dev
 
 - Module 模块市场、`ba\Version` 升级检测：线上分发包内含 PHP 代码，Go 形态无法执行
 - `ba\Terminal` WEB 终端与在线安装器：由 `cmd/migrate` CLI 与 CRUD 生成器直接写文件替代
-- CRUD 生成器降级：AI 辅助建表（SSE 代理）暂缓；云端历史同步（api.buildadmin.com）不做；
+- CRUD 生成器：AI 辅助建表已实现（`aiConfig` 读系统配置 ai 组、`aiStream` 对
+  OpenAI Responses 兼容上游做 SSE 透传，权限 `crud/crud/generate` 由 handler 手工校验，
+  对齐 PHP noNeedPermission+check 模式）；云端历史同步（api.buildadmin.com）不做；
   生成模块走运行时注册而非产出 Go 源码（自定义业务需手写控制器并改显式路由）
 - `test_build` 示例表不移植
 - **Dashboard 工作台已升级为真实统计**（偏离原版，原版为纯演示 mock）：

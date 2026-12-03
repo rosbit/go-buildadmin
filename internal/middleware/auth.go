@@ -30,6 +30,10 @@ var noPermissionPaths = map[string]bool{
 	// 工作台统计：数据非敏感、仅登录用户可见；dashboard 菜单原版只有
 	// dashboard/index 一个查看节点，统计端点不再单独挂权限节点。
 	"/admin/Dashboard/statistic": true,
+	// AI 端点：PHP $noNeedPermission 含 aiConfig/aiStream，权限（crud/crud/generate）
+	// 由 handler 内手工校验（对齐 PHP auth->check）。
+	"/admin/crud.Crud/aiConfig": true,
+	"/admin/crud.Crud/aiStream": true,
 }
 
 // noPermissionPrefixes 前缀级放行（控制器内所有方法都无需权限，

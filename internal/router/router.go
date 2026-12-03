@@ -183,6 +183,9 @@ func Register(app *xf.XFiberApp) {
 	app.GET("/admin/crud.Crud/checkCrudLog", admin.CrudCheckCrudLog)
 	app.POST("/admin/crud.Crud/logStart", admin.CrudLogStart)
 	app.POST("/admin/crud.Crud/generateCheck", admin.CrudGenerateCheck)
+	// AI 辅助建表：PHP 里在 noNeedPermission 名单，但方法内手工校验 crud/crud/generate。
+	app.GET("/admin/crud.Crud/aiConfig", admin.CrudAIConfig)
+	app.POST("/admin/crud.Crud/aiStream", admin.CrudAIStream)
 	app.GET("/admin/crud.Log/index", admin.CrudLogIndex)
 	app.POST("/admin/crud.Log/index", admin.CrudLogIndex)
 
