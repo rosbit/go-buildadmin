@@ -116,6 +116,19 @@ build.sh
 
 - scratch 镜像无系统 CA：需要发信/外呼 TLS 时按 compose 挂载宿主 `/etc/ssl/certs`
 - 首次部署在容器/宿主机跑一次 `./go-buildadmin` 同目录下的 `cmd/migrate up`（或复用镜像内二进制 `docker run --rm -v $PWD:/x jm/go-buildadmin /x/cmd/migrate`，实际以你的编排为准）
+
+### CRUD 生成的表发布到 docker/生产（无需重打镜像）
+
+生成物三层分放，镜像二进制**永不变**：
+
+| 生成物 | 位置 | 发布动作 |
+|---|---|---|
+| 数据表 + 菜单节点 + 模块配置(ba_crud_log) | 数据库 | 开发库与生产库同一实例则零操作；分离则同步三件套：`mysqldump` 业务表 DDL + `ba_admin_rule`（name LIKE '<模块>%'）+ `ba_crud_log`（success 行）导入生产库 |
+| 前端页面 | dist 产物 | 开发侧生成时已写 `web/` 源码 → `pnpm build` → 拷进挂载的 `./public/` |
+| 后端 CRUD 能力 | genreg 运行时注册 | 生产 app **无需重启**：30s TTL 自动装载新 crud_log 行；重启则立即 |
+
+注意：生产容器（scratch）没有前端源码，`config.compose.yaml` 的 `crud.web_dir` 建议留空
+（生成器自动跳过前端文件产出，只写库）；前端文件在开发环境生成。
 - 升级：替换二进制 + `go run ./cmd/migrate -c config.yaml up`
 
 ## 开发
