@@ -1,0 +1,10 @@
+DELETE FROM `__PREFIX__admin`;
+DELETE FROM `__PREFIX__admin_group`;
+DELETE FROM `__PREFIX__admin_group_access`;
+DELETE FROM `__PREFIX__admin_rule`;
+DELETE FROM `__PREFIX__config`;
+DELETE FROM `__PREFIX__user`;
+DELETE FROM `__PREFIX__user_group`;
+DELETE FROM `__PREFIX__user_rule`;
+DELETE FROM `__PREFIX__security_data_recycle`;
+DELETE FROM `__PREFIX__security_sensitive_data`;

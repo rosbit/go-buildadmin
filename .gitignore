@@ -1,0 +1,16 @@
+# 本地配置（含密码），入库模板见 config.example.yaml
+config.yaml
+
+# 构建产物
+/go-buildadmin
+go-buildadmin.tar.gz
+contents/bin/
+
+# 运行时数据
+public/storage/
+runtime/
+tmp_probe/
+
+# 前端依赖与产物（web/ 接入后按实际约定调整）
+node_modules/
+web/dist/

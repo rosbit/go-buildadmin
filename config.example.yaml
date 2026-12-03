@@ -1,0 +1,66 @@
+# go-buildadmin 配置模板：复制为 config.yaml 后按环境修改（config.yaml 不入库）。
+
+server:
+  port: 8000
+  mode: release          # debug | release
+  body_limit: 104857600  # 请求体上限（字节），须 >= upload.max_size
+  log_static: false      # 是否把静态资源请求写进访问日志
+
+database:
+  type: mysql            # mysql | postgres（postgres 支持后置）
+  host: 127.0.0.1
+  port: 3306
+  user: root
+  password: ""
+  dbname: buildadmin
+  charset: utf8mb4
+  prefix: ba_            # 表前缀，须与迁移 SQL 的 __PREFIX__ 一致
+  debug: false
+  timezone: "+08:00"     # 会话时区（写进 DSN，对连接池每条连接生效）
+
+token:
+  key: change-me-hmac-secret   # hmac 密钥；迁移 PHP 存量 token 时须与 PHP buildadmin.token.key 一致
+  algo: ripemd160              # 目前仅支持 ripemd160（对齐 PHP 默认）
+  table: token                 # 不带前缀的表名（自动加 database.prefix）
+  type: admin                  # 管理员 access token 类型（refresh 为 <type>-refresh）
+  expire: 259200               # access 有效期（秒），PHP admin_token_keep_time 默认 3 天
+  refresh_expire: 2592000      # refresh 有效期（秒），PHP 固定 30 天
+  header: batoken              # 后台 token 请求头
+  sso: false                   # true=单处登录它处失效（PHP buildadmin.admin_sso）
+
+admin:
+  login_retry: 10        # 连续登录失败上限，达顶后 24h 内不再校验密码；负数=不限制
+  log_off: false         # true=关闭后台 POST/DELETE 操作记账（PHP auto_write_admin_log）
+
+member:                  # 前台会员（P2 起生效）
+  open: true
+  login_captcha: false
+  register_captcha: false
+  sso: false
+  login_retry: 10
+  token_expire: 259200
+  refresh_expire: 2592000
+
+upload:
+  dir: public/storage    # 附件物理存储根目录
+  url_prefix: /storage   # 对外访问前缀
+  max_size: 10485760     # 单文件上限（字节），对应 PHP upload.max_size
+  allowed_suffixes: jpg,png,bmp,jpeg,gif,webp,zip,rar,wav,mp4,mp3
+  save_name: /storage/{topic}/{year}{mon}{day}/{fileName}{fileSha1}{.suffix}
+  base_url: ""           # 可选：CDN/对外域名（空则用请求 Host）
+
+site:                    # Index/index 下发给前端的站点项
+  api_url: https://api.buildadmin.com   # PHP config/buildadmin.php.api_url
+  cdn_url: ""            # full_url() 拼接用，空则回退请求 scheme://host
+  cdn_url_params: ""
+
+admin_web:
+  public_dir: public     # BuildAdmin 前端构建产物目录（index.html/assets/favicon.ico）；留空不托管
+
+captcha:                 # 点选验证码（PHP click_captcha 组）
+  enable: true
+  length: 2              # 答案点数（需依次点击的字/图标数）
+  confuse_length: 2      # 混淆点数
+  mode: [text, icon]     # text=文字, icon=图标（可同开）
+  alpha: 36              # 绘制不透明度（0-100）
+  expire: 600            # 验证码有效期（秒）
