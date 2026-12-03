@@ -1,0 +1,39 @@
+# go-buildadmin 部署示例（配合 contents 镜像：docker load < go-buildadmin.tar.gz）
+#
+# 目录约定（全部 volume 挂载，不打进镜像）：
+#   ./config.yaml       运行配置（从 config.example.yaml 复制修改）
+#   ./public/           前端构建产物（index.html/assets/）+ 运行期 storage 附件
+# 首次部署：容器内跑迁移（或宿主机 go run ./cmd/migrate），命令见 README。
+version: "3.8"
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: change-me
+      MYSQL_DATABASE: buildadmin
+    command: --default-authentication-plugin=mysql_native_password
+    volumes:
+      - dbdata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-uroot", "-pchange-me"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    image: jm/go-buildadmin:latest
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./config.yaml:/config.yaml:ro
+      - ./public:/public
+      # CA 根证书（scratch 镜像无系统证书）：仅邮件/外呼 TLS 需要，可按宿主路径调整
+      - /etc/ssl/certs:/etc/ssl/certs:ro
+    working_dir: /
+    restart: unless-stopped
+
+volumes:
+  dbdata:

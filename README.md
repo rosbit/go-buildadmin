@@ -3,9 +3,9 @@
 用 Go 重写的 [BuildAdmin](https://github.com/buildadminphp/buildadmin)（原 PHP/ThinkPHP8 后台框架），
 代码组织与工程惯例对齐 go-yeast-admin，前端直接复用 BuildAdmin 原版 Vue3 SPA（零改动）。
 
-> 当前进度：**P4 CRUD 生成器**——核心后台 + user 会员体系 + 数据安全 +
-> 可视化 CRUD 生成（建表/改表 + 菜单 + Vue 页面/语言包 + 运行时动态模块，生成即生效）。
-> 规划与契约见 [PLAN.md](./PLAN.md)；P5 收尾（双跑比对/发布链）待做。
+> 状态：**P0–P5 全部完成**——核心后台、user 会员体系、数据安全、可视化 CRUD 生成器、
+> 发布链与冒烟工具均已落地（MySQL）。PostgreSQL 方言层为后置项（见 PLAN.md §4/§2）。
+> 完整规划、契约与坑位记录见 [PLAN.md](./PLAN.md)。
 
 ## 快速开始
 
@@ -17,7 +17,7 @@ cp config.example.yaml config.yaml   # 修改 database 段
 go run ./cmd/migrate -c config.yaml up
 go run ./cmd/migrate -c config.yaml status
 
-# 3. 启动
+# 3. 启动（默认端口见 config server.port）
 go run . -c config.yaml
 ```
 
@@ -26,27 +26,70 @@ go run . -c config.yaml
 
 ## 技术栈与结构
 
-- Go 1.25 + Fiber v3（rosbit/x-fiber）+ dbx/xorm + 单 YAML 配置，无 Redis/ORM struct 层
-- `internal/` 分包：`config` `db` `response` `middleware` `auth` `adminlog` `captcha` `sysconfig` `upload` `crud` `security` `crudgen` `genreg` `router` `controller/{admin,api,health}`
-- 数据库一期仅 MySQL；PostgreSQL 方言层后置（PLAN.md §4）
+- Go 1.25 + Fiber v3（rosbit/x-fiber）+ dbx/xorm + 单 YAML 配置，无 Redis / 无 ORM struct 层
+- 分层：`controller`（薄 handler 含业务）→ `crud` 通用库 / `db` 直查 → MySQL
+- `internal/` 分包：`config` `db` `response` `middleware` `auth` `adminlog` `captcha`
+  `sysconfig` `upload` `mail` `logiccaptcha` `crud` `security` `crudgen` `genreg` `router`
+  `controller/{admin,api,health}`
+- 数据库一期仅 MySQL；`database.type` 已预留 postgres，方言层后置（PLAN.md §4）
 
-## 与 PHP 版的差异（有意不移植项）
+## 模块地图
 
-- Module 模块市场、`ba\Version` 升级检测：线上分发包内含 PHP 代码，Go 形态无法执行
-- `ba\Terminal` WEB 终端与在线安装器：由 `cmd/migrate` CLI 与后续 CRUD 生成器直接写文件替代
-- `test_build` 示例表
+| 模块 | 端点前缀 | 说明 |
+|---|---|---|
+| 认证/初始化 | `/admin/Index/*`、`/api/common/clickCaptcha` | 登录（点选码）、菜单下发、登出 |
+| auth | `/admin/auth.{Admin,Group,Rule,AdminLog}/*` | 管理员/角色/菜单权限/操作日志 |
+| user | `/admin/user.{User,Group,Rule,MoneyLog,ScoreLog}/*` | 会员后台五件套（余额/积分经流水联动） |
+| api 会员端 | `/api/{user,account,common,ajax,ems,index}/*` | 注册/登录/资料/换绑/找回密码/上传 |
+| routine | `/admin/routine.{Config,Attachment,AdminInfo}/*` | 站点配置/附件/个人资料 |
+| security | `/admin/security.{DataRecycle,DataRecycleLog,SensitiveData,SensitiveDataLog}/*` | 回收站/敏感数据 + 删除快照/字段留痕拦截 |
+| crud 生成器 | `/admin/crud.{Crud,Log}/*` | 表设计→建表 + 菜单 + Vue/语言包 + 运行时动态模块 |
+| ajax | `/admin/ajax/*` | 上传/地区/后缀图标/清缓存/表元信息 |
 
 ## 契约要点（前端零改动的前提）
 
 - URL `/admin/<Module>.<Controller>/<action>`（点分原样），写操作同时注册 DELETE 与 POST
-- 响应恒 HTTP 200：`{code, msg, data}`；1 成功、0 失败、303 需登录、409 token 过期、401 无权限
-- 认证头 `batoken`（可配 `token.header`）；列表 `data.list / data.total / data.remark`
+- 响应恒 HTTP 200：`{code, msg, time, data}`；1 成功、0 失败、303 需登录、409 token 过期、401 无权限
+- 后台认证头 `batoken`（可配 `token.header`）、会员 `ba-user-token`；列表键 `data.list / data.total / data.remark`
 - 密码 bcrypt（兼容旧 `md5(md5+salt)` 自动升级）；token 明文不落库（hmac-ripemd160 哈希入 `ba_token`）
+- CRUD 生成的模块**运行时注册**（`genreg` 读 `ba_crud_log`），生成即生效、无需重编译；
+  生成前端文件后仍需重新 `pnpm build` 前端产物
+
+## 与 PHP 版的差异（有意不移植 / 降级项）
+
+- Module 模块市场、`ba\Version` 升级检测：线上分发包内含 PHP 代码，Go 形态无法执行
+- `ba\Terminal` WEB 终端与在线安装器：由 `cmd/migrate` CLI 与 CRUD 生成器直接写文件替代
+- CRUD 生成器降级：AI 辅助建表（SSE 代理）暂缓；云端历史同步（api.buildadmin.com）不做；
+  生成模块走运行时注册而非产出 Go 源码（自定义业务需手写控制器并改显式路由）
+- `test_build` 示例表不移植
+
+## 部署
+
+见 `docker-compose.yml`（scratch 单二进制镜像 + volume 挂载 config.yaml/public）。
+
+```bash
+# 静态编译（linux/amd64）→ 拷进 contents/bin → 打镜像
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -tags "timetzdata xorm" -o contents/bin/go-buildadmin .
+docker build --platform linux/amd64 -t jm/go-buildadmin:latest contents   # 见 build.params.inc
+docker save jm/go-buildadmin:latest -o go-buildadmin.tar.gz
+```
+
+- scratch 镜像无系统 CA：需要发信/外呼 TLS 时按 compose 挂载宿主 `/etc/ssl/certs`
+- 首次部署在容器/宿主机跑一次 `./go-buildadmin` 同目录下的 `cmd/migrate up`（或复用镜像内二进制 `docker run --rm -v $PWD:/x jm/go-buildadmin /x/cmd/migrate`，实际以你的编排为准）
+- 升级：替换二进制 + `go run ./cmd/migrate -c config.yaml up`
 
 ## 开发
 
 ```bash
-go build ./... && go test ./...
+go build ./... && go vet ./... && go test ./...
+
+# 端到端冒烟（28 端点骨架断言，可跑本地/线上）
+go build -o /tmp/goba . && (/tmp/goba -c config.yaml &)
+go run ./tools/smoke -base http://127.0.0.1:8000 -user admin -pass 123456
+# 记录结构基线 / 与 PHP 双跑比对（只比键集与类型，不比具体值）
+go run ./tools/smoke -base <go> -record baseline.json
+go run ./tools/smoke -base <php> -compare baseline.json
 ```
 
-种子 SQL 由 `tools/gen_seed.js` 从 PHP 源码迁移文件确定性生成（勿手改 `000002_seed.up.sql`）。
+- 种子 SQL 由 `tools/gen_seed.js` 从 PHP 源码迁移文件确定性生成（勿手改 `000002_seed.up.sql`）
+- `tools/probe` 生成逻辑验证码（仅测试用，绕过 SMTP）

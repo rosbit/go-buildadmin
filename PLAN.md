@@ -1,6 +1,6 @@
 # go-buildadmin 重写设计文档
 
-> 状态：规划稿（v1，2026-12-03）
+> 状态：P0–P5 实施完毕（v2，2026-12-03）。落地差异与定稿见 §10。
 > 目标：用 Go 重写 BuildAdmin v2.3.9（PHP/ThinkPHP8），组织方式对齐 go-yeast-admin，前端直接复用 BuildAdmin 原版 Vue3 SPA。
 
 ## 1. 参考项目定位
@@ -149,7 +149,24 @@ Module 市场、Version 升级检测、Terminal、在线安装器、`test_build`
 7. **adminlog 必须在鉴权之后注册**（响应写出后取当前管理员）。
 8. **sortable 是 weigh 增量重排法**，非简单交换，需事务。
 
-## 10. 开放问题（实施中确认）
+## 10. 开放问题定稿（实施结果）
+
+- [x] 原版入口托管：Go 以 `admin_web.public_dir` 托管 SPA（根路径 index.html + assets），已实现。
+- [x] 后台入口自定义路径：一期固定 `/admin`；`routine.Config` 的 backend_entrance 保存时
+      仅允许保持 /admin（改路由会 404），配置文件驱动方案留待需要时做。
+- [x] AI 辅助建表（crud/aiConfig、aiStream）：**P4 暂缓**（SSE 代理，端点未注册）。
+- [x] 多语言：Go 沿用 yeast `lang/` go:embed 方案的思路，但 BuildAdmin 原版前端语言包
+      随前端构建产出，后端未内置 loadlang（与 v2.3.9 前端实况一致，无调用方）。
+- [x] Redis：一期进程内缓存 + token 入库（与 PHP mysql 驱动等价），Redis 驱动未接。
+- [x] 前端产物：CRUD 生成写 `crud.web_dir` 指定的前端源码目录，需重新 pnpm build；
+      未配置 web_dir 时只建表/菜单/运行时模块（生产可无前端源码）。
+
+## 11. 冒烟与验收基线
+
+- `tools/smoke`：28 个端点骨架断言（登录/菜单/各模块 index·select/错误码 303），
+  支持 -record/-compare 结构级双跑比对（只比键集与类型，不比值）。
+- 提交链：P0 底座 → P1 核心后台 → P2 会员 → P3 数据安全 → P4 CRUD 生成 → P5 收尾。
+
 
 - [ ] 原版 `public/index.php` 入口区分静态页/API 的托管方式，Go 侧用 `admin_web.public_dir` 托管即可？（倾向是）
 - [ ] 后台入口路径自定义（非 `/admin`）是否一期支持？（前端有 `{path}.php/...` 重写逻辑）

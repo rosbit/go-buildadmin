@@ -182,8 +182,11 @@ func (c *Captcha) Create(id string) (map[string]interface{}, error) {
 	now := time.Now().Unix()
 	dataJSON, _ := json.Marshal(captchaData{Width: imgW, Height: imgH, Text: storedText})
 	code := fmt.Sprintf("%x", md5.Sum([]byte(strings.Join(answerChars, ","))))
+	key := fmt.Sprintf("%x", md5.Sum([]byte(id)))
+	// PHP 用 REPLACE INTO；dbx.Insert 撞主键会失败，这里先删同 key 旧记录。
+	_ = dbx.XStmt(c.table()).Where(dbx.Eq("key", key)).Delete(&captchaBean{})
 	if err := dbx.XStmt(c.table()).Insert(map[string]interface{}{
-		"key":         fmt.Sprintf("%x", md5.Sum([]byte(id))),
+		"key":         key,
 		"code":        code,
 		"captcha":     string(dataJSON),
 		"create_time": now,
