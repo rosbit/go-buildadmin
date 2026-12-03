@@ -1,9 +1,10 @@
 # 本地配置（含密码），入库模板见 config.example.yaml
 config.yaml
 
-# 构建产物
+# 构建产物（make 出的根目录二进制 / build.sh 出的镜像包 / 镜像上下文）
 /go-buildadmin
 go-buildadmin.tar.gz
+go-buildadmin.tar.gz.bak
 contents/bin/
 
 # 运行时数据

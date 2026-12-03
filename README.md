@@ -76,10 +76,14 @@ compose 本地验证要点：
 - 迁移在宿主机跑（compose 已映射 mysql 到 13307）：`go run ./cmd/migrate -c <指向127.0.0.1:13307的配置> up`
 
 ```bash
-# 静态编译（linux/amd64）→ 拷进 contents/bin → 打镜像
-CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -tags "timetzdata xorm" -o contents/bin/go-buildadmin .
-docker build --platform linux/amd64 -t jm/go-buildadmin:latest contents   # 见 build.params.inc
-docker save jm/go-buildadmin:latest -o go-buildadmin.tar.gz
+# ① OrbStack alpine 虚拟机内静态编译（make 默认 static 分支，无 glibc 依赖）
+orb -m alpine
+cd /Users/lubing/work/jiaomu/services/go-buildadmin && make clean && make
+
+# ② 宿主机打镜像 + 导出（build.sh 读 build.params.inc：
+#    cp ./go-buildadmin → contents/bin → docker build --platform linux/amd64
+#    → docker save | gzip → go-buildadmin.tar.gz → 清旧镜像）
+build.sh
 ```
 
 - scratch 镜像无系统 CA：需要发信/外呼 TLS 时按 compose 挂载宿主 `/etc/ssl/certs`
