@@ -14,3 +14,7 @@ tmp_probe/
 # 前端依赖与产物（web/ 接入后按实际约定调整）
 node_modules/
 web/dist/
+
+# 只读参考源码，不入库
+buildadmin/
+ai-go-admin/
