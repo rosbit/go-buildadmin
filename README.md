@@ -65,7 +65,15 @@ go run . -c config.yaml
 
 ## 部署
 
-见 `docker-compose.yml`（scratch 单二进制镜像 + volume 挂载 config.yaml/public）。
+见 `docker-compose.yml`（scratch 单二进制镜像 + volume 挂载 `config.compose.yaml`/public）。
+compose 本地验证要点：
+
+- MySQL 8.4 **已移除** `--default-authentication-plugin` 选项（加了会启动失败）；Go 驱动原生支持 caching_sha2，无需配置
+- `config.compose.yaml` 的 `database.host: mysql`，与本地开发 `config.yaml`（127.0.0.1:13306）分开
+- app 服务需 `TZ=Asia/Shanghai`（scratch 无系统 tzdata，靠 timetzdata + TZ 变量）
+- compose 示例默认 `captcha.enable: false` 便于 CLI/冒烟登录，生产置 true
+- 首次起库若卷残留半初始化数据（`Table 'mysql.user' doesn't exist`），`docker compose down && docker volume rm <proj>_dbdata` 重来
+- 迁移在宿主机跑（compose 已映射 mysql 到 13307）：`go run ./cmd/migrate -c <指向127.0.0.1:13307的配置> up`
 
 ```bash
 # 静态编译（linux/amd64）→ 拷进 contents/bin → 打镜像

@@ -1,4 +1,4 @@
-IMAGE_NAME="jm/go-buildadmin:latest"
+IMAGE_NAME="go-buildadmin:latest"
 IMAGE=go-buildadmin.tar.gz
 SRC=./go-buildadmin
 DEST=contents/bin/go-buildadmin

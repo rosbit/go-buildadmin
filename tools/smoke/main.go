@@ -159,6 +159,7 @@ func buildChecks(tok string) []check {
 	}
 }
 
+// login 失败时把服务端 msg 透出（常见：captcha.enable=true 需先在配置关闭或走前端登录）。
 func login(client *http.Client, base, user, pass string) string {
 	body, _ := json.Marshal(map[string]interface{}{"username": user, "password": pass, "keep": true})
 	resp, err := client.Post(base+"/admin/Index/login", "application/json", bytes.NewReader(body))
@@ -175,7 +176,13 @@ func login(client *http.Client, base, user, pass string) string {
 			} `json:"userInfo"`
 		} `json:"data"`
 	}
+	var probe struct {
+		Msg string `json:"msg"`
+	}
 	if json.Unmarshal(b, &out) != nil || out.Code != 1 {
+		if json.Unmarshal(b, &probe) == nil && probe.Msg != "" {
+			fmt.Println("登录失败原因:", probe.Msg)
+		}
 		return ""
 	}
 	return out.Data.UserInfo.Token
