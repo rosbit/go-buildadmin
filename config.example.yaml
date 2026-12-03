@@ -54,6 +54,9 @@ site:                    # Index/index 下发给前端的站点项
   cdn_url: ""            # full_url() 拼接用，空则回退请求 scheme://host
   cdn_url_params: ""
 
+crud:
+  web_dir: web            # 前端源码目录（生成 .vue/语言包）；留空跳过前端产出
+
 admin_web:
   public_dir: public     # BuildAdmin 前端构建产物目录（index.html/assets/favicon.ico）；留空不托管
 

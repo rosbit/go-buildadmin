@@ -187,3 +187,10 @@ func columnType(r map[string]interface{}) string {
 	}
 	return ""
 }
+
+// Schema 返回当前连接的库名（information_schema 定位用）。
+func Schema() string {
+	colMu.Lock()
+	defer colMu.Unlock()
+	return dbName
+}

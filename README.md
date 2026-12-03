@@ -3,9 +3,9 @@
 用 Go 重写的 [BuildAdmin](https://github.com/buildadminphp/buildadmin)（原 PHP/ThinkPHP8 后台框架），
 代码组织与工程惯例对齐 go-yeast-admin，前端直接复用 BuildAdmin 原版 Vue3 SPA（零改动）。
 
-> 当前进度：**P3 数据安全**——核心后台 + user 会员体系 + 数据回收站/敏感数据
-> （删除快照→还原、字段留痕→回滚，拦截中间件对齐 PHP backendInit 事件）。
-> 规划与契约见 [PLAN.md](./PLAN.md)；P4 CRUD 生成器 / P5 收尾待做。
+> 当前进度：**P4 CRUD 生成器**——核心后台 + user 会员体系 + 数据安全 +
+> 可视化 CRUD 生成（建表/改表 + 菜单 + Vue 页面/语言包 + 运行时动态模块，生成即生效）。
+> 规划与契约见 [PLAN.md](./PLAN.md)；P5 收尾（双跑比对/发布链）待做。
 
 ## 快速开始
 
@@ -27,7 +27,7 @@ go run . -c config.yaml
 ## 技术栈与结构
 
 - Go 1.25 + Fiber v3（rosbit/x-fiber）+ dbx/xorm + 单 YAML 配置，无 Redis/ORM struct 层
-- `internal/` 分包：`config` `db` `response` `middleware` `auth` `adminlog` `captcha` `sysconfig` `router` `controller/{admin,api,health}`
+- `internal/` 分包：`config` `db` `response` `middleware` `auth` `adminlog` `captcha` `sysconfig` `upload` `crud` `security` `crudgen` `genreg` `router` `controller/{admin,api,health}`
 - 数据库一期仅 MySQL；PostgreSQL 方言层后置（PLAN.md §4）
 
 ## 与 PHP 版的差异（有意不移植项）

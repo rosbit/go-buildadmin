@@ -1,12 +1,14 @@
 package router
 
 import (
+	"github.com/gofiber/fiber/v3"
 	"github.com/rosbit/x-fiber"
 
 	"go-buildadmin/internal/adminlog"
 	"go-buildadmin/internal/controller/admin"
 	apiController "go-buildadmin/internal/controller/api"
 	"go-buildadmin/internal/controller/health"
+	"go-buildadmin/internal/genreg"
 	"go-buildadmin/internal/middleware"
 	"go-buildadmin/internal/security"
 )
@@ -171,6 +173,17 @@ func Register(app *xf.XFiberApp) {
 	app.DELETE("/admin/user.ScoreLog/del", admin.UserScoreLogDel)
 	app.POST("/admin/user.ScoreLog/del", admin.UserScoreLogDel)
 
+	// ── crud：可视化生成器（generate/delete 仅超管，其余登录即可）──
+	app.POST("/admin/crud.Crud/generate", admin.CrudGenerate)
+	app.POST("/admin/crud.Crud/delete", admin.CrudDelete)
+	app.POST("/admin/crud.Crud/parseFieldData", admin.CrudParseFieldData)
+	app.GET("/admin/crud.Crud/getFileData", admin.CrudGetFileData)
+	app.GET("/admin/crud.Crud/checkCrudLog", admin.CrudCheckCrudLog)
+	app.POST("/admin/crud.Crud/logStart", admin.CrudLogStart)
+	app.POST("/admin/crud.Crud/generateCheck", admin.CrudGenerateCheck)
+	app.GET("/admin/crud.Log/index", admin.CrudLogIndex)
+	app.POST("/admin/crud.Log/index", admin.CrudLogIndex)
+
 	// ── security：数据回收 / 敏感数据（规则 CRUD + 日志 + 还原/回滚）──
 	app.GET("/admin/security.DataRecycle/index", admin.DataRecycleIndex)
 	app.POST("/admin/security.DataRecycle/index", admin.DataRecycleIndex)
@@ -213,6 +226,21 @@ func Register(app *xf.XFiberApp) {
 	app.GET("/admin/ajax/getTableList", admin.AjaxTableList)
 	app.GET("/admin/ajax/getTableFieldList", admin.AjaxTableFieldList)
 	app.GET("/admin/ajax/getTablePk", admin.AjaxTablePk)
+
+	// ── 生成模块兜底派发：显式路由未命中的 /admin/* 按 crud 生成表动态处理 ──
+	// 必须最后注册；fiber 精确路由优先命中，命中后不调 Next 就不会走到这里。
+	app.Use("/admin/", asFiber(genreg.Dispatch))
+}
+
+// asFiber 把 xf 处理器适配为 fiber.Handler：app 用 x-fiber 的 CustomCtx，
+// 运行时 fiber.Ctx 实际类型就是 *xf.Context，类型断言即可桥接。
+func asFiber(h func(*xf.Context) error) fiber.Handler {
+	return func(c fiber.Ctx) error {
+		if xc, ok := c.(*xf.Context); ok {
+			return h(xc)
+		}
+		return c.Next()
+	}
 }
 
 // withUser 组合会员鉴权中间件与 xf 处理器：fiber v3 的自定义 ctx 签名不接受混排多处理器，

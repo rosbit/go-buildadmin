@@ -18,6 +18,7 @@ type Config struct {
 	Member   MemberConfig   `yaml:"member"`
 	Upload   UploadConfig   `yaml:"upload"`
 	Site     SiteConfig     `yaml:"site"`
+	Crud     CrudConfig     `yaml:"crud"`
 	AdminWeb AdminWebConfig `yaml:"admin_web"`
 	Captcha  captcha.Config `yaml:"captcha"`
 }
@@ -55,6 +56,14 @@ type MemberConfig struct {
 	TokenExpire int `yaml:"token_expire"`
 	// RefreshExpire 是会员 refresh token 有效期（秒），PHP 固定 2592000。
 	RefreshExpire int `yaml:"refresh_expire"`
+}
+
+// CrudConfig 对应 PHP 可视化 CRUD 生成器的 Go 侧运行参数。
+type CrudConfig struct {
+	// WebDir 前端源码目录（生成 index.vue/popupForm.vue/语言包的位置）。
+	// 留空 = 只建表/写菜单/注册模块，不产出前端文件（生产部署可无源码目录）。
+	// 生成后需要重新 pnpm build 前端才能在产物中看到新页面（PHP 版靠 WEB 终端+dev 热更）。
+	WebDir string `yaml:"web_dir"`
 }
 
 // AdminWebConfig 是后台前端（Vue 构建产物）的托管配置。
