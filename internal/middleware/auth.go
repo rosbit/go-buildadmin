@@ -9,6 +9,7 @@ package middleware
 
 import (
 	"strings"
+	"time"
 
 	"github.com/gofiber/fiber/v3"
 
@@ -108,9 +109,8 @@ func skipPermission(path string) bool {
 }
 
 func json(c fiber.Ctx, code int, msg string, data interface{}) error {
-	body := map[string]interface{}{"code": code, "msg": msg}
-	if data != nil {
-		body["data"] = data
-	}
-	return c.Status(200).JSON(body)
+	// 与 internal/response 同骨架（这里只有 fiber.Ctx，不走 xf.Context helper）。
+	return c.Status(200).JSON(map[string]interface{}{
+		"code": code, "msg": msg, "time": time.Now().Unix(), "data": data,
+	})
 }

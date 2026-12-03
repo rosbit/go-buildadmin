@@ -61,6 +61,9 @@ func RefreshToken(c *xf.Context) error {
 	case config.C.Token.Type + "-refresh":
 		newType = config.C.Token.Type
 		expire = config.C.Token.Expire
+	case auth.UserRefreshTokenType:
+		newType = auth.UserTokenType
+		expire = config.C.Member.TokenExpire
 	default:
 		// PHP 对未知类型直接返回 {type, token:null}；前端把 null token 当登录失效处理。
 		return response.Success(c, map[string]interface{}{

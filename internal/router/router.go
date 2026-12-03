@@ -17,10 +17,35 @@ import (
 func Register(app *xf.XFiberApp) {
 	app.GET("/health", health.Handler)
 
-	// 公共接口（PHP api 应用 Common，noNeedLogin='*'）：不走 admin 鉴权。
+	// 公共接口（PHP api 应用 Common，extends Api 无鉴权）：不走 admin/user 中间件。
+	app.GET("/api/common/captcha", apiController.Captcha)
 	app.POST("/api/common/refreshToken", apiController.RefreshToken)
 	app.GET("/api/common/clickCaptcha", apiController.ClickCaptcha)
 	app.POST("/api/common/checkClickCaptcha", apiController.CheckClickCaptcha)
+
+	// ── api 会员应用（复刻 PHP app/api/controller）──
+	// 鉴权矩阵对照各控制器的 $noNeedLogin/$noNeedPermission。
+	app.GET("/api/index/index", withUser(false, false, apiController.Index))
+	app.GET("/api/user/checkIn", withUser(false, false, apiController.CheckIn))
+	app.POST("/api/user/checkIn", withUser(false, false, apiController.CheckIn))
+	app.POST("/api/user/logout", withUser(false, false, apiController.Logout))
+	app.POST("/api/ems/send", withUser(false, false, apiController.EmsSend))
+	app.GET("/api/ajax/area", admin.AjaxArea)
+
+	app.POST("/api/ajax/area", admin.AjaxArea)
+	app.GET("/api/ajax/buildSuffixSvg", admin.AjaxBuildSuffixSvg)
+	app.POST("/api/ajax/upload", withUser(true, false, apiController.AjaxUpload))
+	for _, action := range []string{"overview", "profile", "integral", "balance", "changePassword"} {
+		h := withUser(true, true, apiController.AccountHandler(action))
+		app.GET("/api/account/"+action, h)
+		app.POST("/api/account/"+action, h)
+	}
+	for _, action := range []string{"verification", "changeBind"} {
+		h := withUser(true, false, apiController.AccountHandler(action))
+		app.GET("/api/account/"+action, h)
+		app.POST("/api/account/"+action, h)
+	}
+	app.POST("/api/account/retrievePassword", withUser(false, false, apiController.RetrievePassword))
 
 	// 鉴权 + 权限中间件：对所有 /admin/* 生效（白名单路径内部放行）。
 	app.Use(middleware.AuthMiddleware)
@@ -97,6 +122,50 @@ func Register(app *xf.XFiberApp) {
 	app.POST("/admin/routine.Config/del", admin.ConfigDel)
 	app.POST("/admin/routine.Config/sendTestMail", admin.ConfigSendTestMail)
 
+	// ── user：会员后台五件套 ──
+	app.GET("/admin/user.User/index", admin.UserIndex)
+	app.POST("/admin/user.User/index", admin.UserIndex)
+	app.GET("/admin/user.User/select", admin.UserIndex)
+	app.POST("/admin/user.User/select", admin.UserIndex)
+	app.POST("/admin/user.User/add", admin.UserAdd)
+	app.GET("/admin/user.User/edit", admin.UserEdit)
+	app.POST("/admin/user.User/edit", admin.UserEdit)
+	app.DELETE("/admin/user.User/del", admin.UserDel)
+	app.POST("/admin/user.User/del", admin.UserDel)
+
+	app.GET("/admin/user.Group/index", admin.UserGroupIndex)
+	app.POST("/admin/user.Group/index", admin.UserGroupIndex)
+	app.GET("/admin/user.Group/select", admin.UserGroupSelect)
+	app.POST("/admin/user.Group/select", admin.UserGroupSelect)
+	app.POST("/admin/user.Group/add", admin.UserGroupAdd)
+	app.GET("/admin/user.Group/edit", admin.UserGroupEdit)
+	app.POST("/admin/user.Group/edit", admin.UserGroupEdit)
+	app.DELETE("/admin/user.Group/del", admin.UserGroupDel)
+	app.POST("/admin/user.Group/del", admin.UserGroupDel)
+
+	app.GET("/admin/user.Rule/index", admin.UserRuleIndex)
+	app.POST("/admin/user.Rule/index", admin.UserRuleIndex)
+	app.GET("/admin/user.Rule/select", admin.UserRuleSelect)
+	app.POST("/admin/user.Rule/select", admin.UserRuleSelect)
+	app.POST("/admin/user.Rule/add", admin.UserRuleAdd)
+	app.GET("/admin/user.Rule/edit", admin.UserRuleEdit)
+	app.POST("/admin/user.Rule/edit", admin.UserRuleEdit)
+	app.DELETE("/admin/user.Rule/del", admin.UserRuleDel)
+	app.POST("/admin/user.Rule/del", admin.UserRuleDel)
+	app.POST("/admin/user.Rule/sortable", admin.UserRuleSortable)
+
+	app.GET("/admin/user.MoneyLog/index", admin.UserMoneyLogIndex)
+	app.POST("/admin/user.MoneyLog/index", admin.UserMoneyLogIndex)
+	app.POST("/admin/user.MoneyLog/add", admin.UserMoneyLogAdd)
+	app.DELETE("/admin/user.MoneyLog/del", admin.UserMoneyLogDel)
+	app.POST("/admin/user.MoneyLog/del", admin.UserMoneyLogDel)
+
+	app.GET("/admin/user.ScoreLog/index", admin.UserScoreLogIndex)
+	app.POST("/admin/user.ScoreLog/index", admin.UserScoreLogIndex)
+	app.POST("/admin/user.ScoreLog/add", admin.UserScoreLogAdd)
+	app.DELETE("/admin/user.ScoreLog/del", admin.UserScoreLogDel)
+	app.POST("/admin/user.ScoreLog/del", admin.UserScoreLogDel)
+
 	// ── Ajax：公共异步（noNeedPermission='*'，见 middleware 前缀放行）──
 	app.POST("/admin/ajax/upload", admin.AjaxUpload)
 	app.GET("/admin/ajax/area", admin.AjaxArea)
@@ -106,4 +175,16 @@ func Register(app *xf.XFiberApp) {
 	app.GET("/admin/ajax/getTableList", admin.AjaxTableList)
 	app.GET("/admin/ajax/getTableFieldList", admin.AjaxTableFieldList)
 	app.GET("/admin/ajax/getTablePk", admin.AjaxTablePk)
+}
+
+// withUser 组合会员鉴权中间件与 xf 处理器：fiber v3 的自定义 ctx 签名不接受混排多处理器，
+// 中间件写出响应（body 非空）即短路，不再进业务 handler。
+func withUser(needLogin, needPermission bool, h func(*xf.Context) error) func(*xf.Context) error {
+	return func(c *xf.Context) error {
+		handled, err := middleware.UserGate(needLogin, needPermission, c.DefaultCtx)
+		if handled || err != nil {
+			return err
+		}
+		return h(c)
+	}
 }

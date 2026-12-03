@@ -59,9 +59,18 @@ type Attachment struct {
 	Quote          int64  `json:"-"` // PHP 控制器返回前会 unset(quote)，这里也不输出
 }
 
-// Save 保存上传文件并写入附件表。
+// Save 保存上传文件并写入附件表（后台管理员侧，写 admin_id）。
 // fullURLBase 为生成 full_url 的域名（如 "//admin.example.com"），空则返回相对 url。
 func Save(fh *multipart.FileHeader, topic, driver string, adminID int64, fullURLBase string) (*Attachment, error) {
+	return save(fh, topic, driver, adminID, 0, fullURLBase)
+}
+
+// SaveUser 前台会员侧上传（PHP api\Ajax::upload：归属写 user_id 而非 admin_id）。
+func SaveUser(fh *multipart.FileHeader, topic, driver string, userID int64, fullURLBase string) (*Attachment, error) {
+	return save(fh, topic, driver, 0, userID, fullURLBase)
+}
+
+func save(fh *multipart.FileHeader, topic, driver string, adminID, userID int64, fullURLBase string) (*Attachment, error) {
 	cfg := config.C.Upload
 
 	if topic == "" {
@@ -215,7 +224,7 @@ func Save(fh *multipart.FileHeader, topic, driver string, adminID int64, fullURL
 	if err = dbx.XStmt(db.T("attachment")).Insert(map[string]interface{}{
 		"topic":            topic,
 		"admin_id":         adminID,
-		"user_id":          0,
+		"user_id":          userID,
 		"url":              url,
 		"width":            width,
 		"height":           height,
@@ -234,6 +243,7 @@ func Save(fh *multipart.FileHeader, topic, driver string, adminID int64, fullURL
 	att := &Attachment{
 		Topic:          topic,
 		AdminID:        adminID,
+		UserID:         userID,
 		URL:            url,
 		Width:          width,
 		Height:         height,
