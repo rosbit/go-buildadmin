@@ -15,6 +15,7 @@
 cp config.example.yaml config.yaml   # 修改 database 段
 
 # 2. 建表 + 种子数据（默认超管 admin / 123456，可用 --admin-pass 指定）
+#    000001 install=表结构  000002 seed=原版种子(确定性生成)  000003 custom=本项目配置态固化
 go run ./cmd/migrate -c config.yaml up
 go run ./cmd/migrate -c config.yaml status
 
@@ -144,6 +145,9 @@ go run ./tools/smoke -base <go> -record baseline.json
 go run ./tools/smoke -base <php> -compare baseline.json
 ```
 
+- **配置态固化（000003_custom）**：把运行期用 CRUD 生成器建的表/菜单/crud_log 导出为版本化迁移，
+  新环境 `migrate up` 即完整复刻当前后台形态（含 demo_note 样例）；id 用 `LAST_INSERT_ID()` 变量
+  维持层级，可在任意干净库重放，down/up 已验证往返。以后新增生成表时按同法追加/重导出。
 - 种子 SQL 由 `tools/gen_seed.js` 从 PHP 源码迁移文件确定性生成（勿手改 `000002_seed.up.sql`）。
   注：PHP 参考库 `buildadmin/` 已删除，脚本输入源不再存在，脚本保留作生成逻辑存档；如需改种子请直接改 SQL 并同步迁移版本号
 - `tools/probe` 生成逻辑验证码（仅测试用，绕过 SMTP）

@@ -34,8 +34,8 @@ admin:
 
 member:                  # 前台会员（P2 起生效）
   open: true
-  login_captcha: false
-  register_captcha: false
+  login_captcha: true
+  register_captcha: true
   sso: false
   login_retry: 10
   token_expire: 259200
