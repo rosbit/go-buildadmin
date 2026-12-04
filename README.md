@@ -27,7 +27,7 @@ go run . -c config.yaml
 ```bash
 # 构建产物放入 public/（admin_web.public_dir 指向它）
 cd web && pnpm install && pnpm build
-cp -R dist/. ../public/
+rm -rf ../public/assets ../public/index.html && cp -R dist/. ../public/   # 先清旧 hash chunk，防堆积
 
 # 开发模式（前端 1818，API 指向 Go 服务，见 web/.env.development）
 cd web && pnpm dev
@@ -124,7 +124,7 @@ build.sh
 | 生成物 | 位置 | 发布动作 |
 |---|---|---|
 | 数据表 + 菜单节点 + 模块配置(ba_crud_log) | 数据库 | 开发库与生产库同一实例则零操作；分离则同步三件套：`mysqldump` 业务表 DDL + `ba_admin_rule`（name LIKE '<模块>%'）+ `ba_crud_log`（success 行）导入生产库 |
-| 前端页面 | dist 产物 | 开发侧生成时已写 `web/` 源码 → `pnpm build` → 拷进挂载的 `./public/` |
+| 前端页面 | dist 产物 | 开发侧生成时已写 `web/` 源码 → `pnpm build` → 先清 `public/assets` 再拷 dist（防旧 hash chunk 堆积） |
 | 后端 CRUD 能力 | genreg 运行时注册 | 生产 app **无需重启**：30s TTL 自动装载新 crud_log 行；重启则立即 |
 
 注意：生产容器（scratch）没有前端源码，`config.compose.yaml` 的 `crud.web_dir` 建议留空

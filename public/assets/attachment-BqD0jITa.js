@@ -1,1 +1,0 @@
-import{A as e}from"./config-82c7-Kb0.js";var t=(t,n,r)=>[`gif`,`jpg`,`jpeg`,`bmp`,`png`,`webp`].includes(r)?t.full_url:e(r);export{t};
