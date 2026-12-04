@@ -144,7 +144,8 @@ go run ./tools/smoke -base <go> -record baseline.json
 go run ./tools/smoke -base <php> -compare baseline.json
 ```
 
-- 种子 SQL 由 `tools/gen_seed.js` 从 PHP 源码迁移文件确定性生成（勿手改 `000002_seed.up.sql`）
+- 种子 SQL 由 `tools/gen_seed.js` 从 PHP 源码迁移文件确定性生成（勿手改 `000002_seed.up.sql`）。
+  注：PHP 参考库 `buildadmin/` 已删除，脚本输入源不再存在，脚本保留作生成逻辑存档；如需改种子请直接改 SQL 并同步迁移版本号
 - `tools/probe` 生成逻辑验证码（仅测试用，绕过 SMTP）
 
 ## 已知坑（改 CRUD 生成器前必读）

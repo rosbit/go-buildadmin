@@ -16,8 +16,7 @@ tmp_probe/
 node_modules/
 web/dist/
 
-# 只读参考源码，不入库
-buildadmin/
+# 只读参考源码（buildadmin/ PHP 原版与 ai-go-admin/ 均已删除，见 PLAN §1）
 
 # 工具临时产物（go build ./tools/xxx 默认落根目录）
 /probe
