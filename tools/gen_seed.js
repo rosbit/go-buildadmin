@@ -199,6 +199,9 @@ function main() {
     }
     byName.config_quick_entrance.value = JSON.stringify(v);
   }
+  // 原版 site_name 种子是占位串「站点名称」，前台顶部会原样显示；改为演示站名 BuildAdmin。
+  if (byName.site_name && byName.site_name.value === '站点名称') byName.site_name.value = 'BuildAdmin';
+
   configs.push({ name: 'backend_entrance', group: 'basics', title: 'Backend entrance',
     type: 'string', value: '/admin', rule: 'required', weigh: 1 });
   if (!byName.config_group) throw new Error('config_group row missing');

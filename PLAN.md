@@ -8,7 +8,7 @@
 | 项目 | 路径 | 角色 |
 |---|---|---|
 | buildadmin (PHP) | `./buildadmin` | 功能基准。控制器/表结构/queryBuilder 协议/RBAC/安全机制以此为准 |
-| ai-go-admin | `./ai-go-admin` | 部分思路参考（四层泛型基类、迁移多集合、CRUD 生成器），不照搬（深绑 PostgreSQL + gin/GORM 风格不同） |
+| ai-go-admin | `./ai-go-admin`（已于 2026-12-04 删除，借鉴价值耗尽） | 部分思路参考（四层泛型基类、迁移多集合、CRUD 生成器），不照搬（深绑 PostgreSQL + gin/GORM 风格不同） |
 | go-yeast-admin | `../go-yeast-admin` | **架构模板**。包组织、配置格式、crud 通用库、鉴权链、发布链均从其移植 |
 
 ## 2. 已确认决策

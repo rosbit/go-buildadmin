@@ -18,7 +18,7 @@ web/dist/
 
 # 只读参考源码，不入库
 buildadmin/
-ai-go-admin/
 
-# 工具临时产物
+# 工具临时产物（go build ./tools/xxx 默认落根目录）
 /probe
+/smoke
