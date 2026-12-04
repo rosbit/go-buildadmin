@@ -187,6 +187,8 @@ const growthText = (key: string) => {
 
 // 相对时间（无 dayjs 依赖）：刚刚 / x分钟前 / x小时前 / x天前
 const timeAgo = (ts: number) => {
+    // 历史数据 join_time 可能为空/0（老迁移未写入），直接算会得出天文数字天
+    if (!ts || ts <= 0) return t('dashboard.just now')
     const diff = Math.floor(Date.now() / 1000) - ts
     if (diff < 60) return t('dashboard.just now')
     if (diff < 3600) return Math.floor(diff / 60) + t('dashboard.minutes ago')

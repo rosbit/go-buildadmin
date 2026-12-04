@@ -225,8 +225,11 @@ function main() {
   tables.security_sensitive_data.forEach(renameTime);
 
   // PHP 种子会员不带密码（空串，登录前需重置），保持一致。
+  // 原版 install_data 未写 join_time（NULL），工作台「刚刚加入的会员」会算出天文数字天；
+  // 以注册时间补为本次安装时间。
   tables.user = data.user.map(r => ({ ...r,
     password: '', salt: '', motto: '', avatar: '', money: 0, score: 0,
+    join_time: '__NOW__', join_ip: '127.0.0.1',
   }));
   tables.user.forEach(renameTime);
   tables.user_group = data.userGroup.map(r => ({ ...r, status: r.status ?? 1 }));
