@@ -3,6 +3,7 @@ config.yaml
 
 # 构建产物（make 出的根目录二进制 / build.sh 出的镜像包 / 镜像上下文）
 /go-buildadmin
+/migrate
 go-buildadmin.tar.gz
 go-buildadmin.tar.gz.bak
 contents/bin/
