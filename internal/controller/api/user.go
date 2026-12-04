@@ -131,6 +131,17 @@ func memberRegister(c *xf.Context, p checkInParams) error {
 }
 
 // memberUserInfo 复刻 PHP Auth::getUserInfo：allowFields + token + refresh_token。
+// defaultAvatarPath 对齐 PHP config('buildadmin.default_avatar')；
+// User 模型 getAvatarAttr 读出时空头像兜底为该相对路径（前端 fullUrl 再拼域名）。
+const defaultAvatarPath = "/static/images/avatar.png"
+
+func memberAvatar(v string) string {
+	if strings.TrimSpace(v) == "" {
+		return defaultAvatarPath
+	}
+	return v
+}
+
 func memberUserInfo(u *auth.CurrentUser, access, refresh string) map[string]interface{} {
 	return map[string]interface{}{
 		"id":              u.ID,
@@ -138,7 +149,7 @@ func memberUserInfo(u *auth.CurrentUser, access, refresh string) map[string]inte
 		"nickname":        u.Nickname,
 		"email":           u.Email,
 		"mobile":          u.Mobile,
-		"avatar":          u.Avatar,
+		"avatar":          memberAvatar(u.Avatar),
 		"gender":          u.Gender,
 		"birthday":        u.Birthday,
 		"money":           u.Money,
