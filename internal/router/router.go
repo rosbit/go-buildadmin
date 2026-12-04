@@ -116,9 +116,11 @@ func Register(app *xf.XFiberApp) {
 	app.GET("/admin/routine.AdminInfo/edit", admin.MyInfo)
 	app.POST("/admin/routine.AdminInfo/edit", admin.MyInfoEdit)
 
-	// ── routine.Attachment：附件管理 ──
+	// ── routine.Attachment：附件管理（无 add——附件由各上传组件产生；edit 供行编辑弹窗）──
 	app.GET("/admin/routine.Attachment/index", admin.AttachmentIndex)
 	app.POST("/admin/routine.Attachment/index", admin.AttachmentIndex)
+	app.GET("/admin/routine.Attachment/edit", admin.AttachmentEdit)
+	app.POST("/admin/routine.Attachment/edit", admin.AttachmentEdit)
 	app.DELETE("/admin/routine.Attachment/del", admin.AttachmentDel)
 	app.POST("/admin/routine.Attachment/del", admin.AttachmentDel)
 

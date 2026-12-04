@@ -33,6 +33,9 @@ var attachCRUD = crud.New(crud.Config{
 // AttachmentIndex 附件列表（GET /admin/routine.Attachment/index）。
 func AttachmentIndex(c *xf.Context) error { return attachCRUD.Index(c) }
 
+// AttachmentEdit 附件编辑（GET 回显 / POST 保存，通用 CRUD 语义）。
+func AttachmentEdit(c *xf.Context) error { return attachCRUD.Edit(c) }
+
 // AttachmentDel 删除附件（POST/DELETE /admin/routine.Attachment/del?ids=...）。
 // 复刻 PHP：逐行删记录后触发物理文件删除（local 驱动），
 // 返回「%d records and files have been deleted」。
